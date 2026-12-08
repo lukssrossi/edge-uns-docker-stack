@@ -1,0 +1,51 @@
+services:
+  plc-simulator:
+    build: ./simulator
+    container_name: iiot-plc-simulator
+    ports:
+      - "5020:5020"
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: iiot-mosquitto
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: iiot-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: iiot-demo-pass-123
+      DOCKER_INFLUXDB_INIT_ORG: ot-it-demo
+      DOCKER_INFLUXDB_INIT_BUCKET: telemetry
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: iiot-dev-token-local
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    restart: unless-stopped
+
+  nodered:
+    image: nodered/node-red:latest
+    container_name: iiot-nodered
+    ports:
+      - "1880:1880"
+    depends_on:
+      - plc-simulator
+      - mosquitto
+      - influxdb
+    volumes:
+      - ./nodered/flows.json:/data/flows.json
+    restart: unless-stopped
+
+volumes:
+  mosquitto_data:
+  influxdb_data:
